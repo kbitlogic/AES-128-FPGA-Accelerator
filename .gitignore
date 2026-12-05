@@ -1,0 +1,47 @@
+# Vivado generated output
+.Xil/
+.cache/
+.hw/
+.ip_user_files/
+.sim/
+*.jou
+*.log
+*.str
+*.wdb
+*.pb
+*.dcp
+*.runs/
+*.gen/
+*.backup.jou
+*.backup.log
+
+# Vitis HLS generated output
+.solution/
+.vitis/
+*_prj/
+csim/
+csynth/
+impl/
+export/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+.streamlit/secrets.toml
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.swp

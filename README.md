@@ -1,211 +1,124 @@
-AES-128 Hardware Encryption Engine
+# AES-128 FPGA Accelerator
 
-<p align="center">
-  <img src="images/architecture/Architecture of AES-128.png" width="900">
-</p>
+A modular AES-128 hardware implementation using Verilog RTL and Vitis HLS, targeting the Xilinx Zynq-7000 platform (PYNQ-Z2 / `xc7z020clg400-1`).
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Language-Verilog-blue.svg">
-  <img src="https://img.shields.io/badge/Tool-Xilinx%20Vivado-red.svg">
-  <img src="https://img.shields.io/badge/Algorithm-AES--128-green.svg">
-  <img src="https://img.shields.io/badge/Status-Ongoing-orange.svg">
-  <img src="https://img.shields.io/badge/License-MIT-yellow.svg">
-</p>
+> **Repository scope:** This repository currently contains the RTL encryption/decryption designs, Vitis HLS wrapper projects, and architecture/simulation images. The PYNQ runtime agent and Streamlit laptop interface are part of the broader project workflow but were **not present in the ZIP used for this repository update**. They should be added in a separate `SOFTWARE/` directory when their final files are ready.
 
-> *A modular RTL implementation of the AES-128 encryption algorithm in Verilog HDL, verified using Xilinx Vivado and validated against the FIPS-197 Known Answer Test (KAT).*
+## Contents
 
----
+| Directory | Contents |
+|---|---|
+| `RTL_ENCRYPTION/` | AES-128 encryption RTL modules and testbench |
+| `RTL_DECRYPTION/` | AES-128 inverse/decryption RTL modules |
+| `VITIS_ENCRYPTION/` | Vitis HLS wrapper, black-box integration and configuration |
+| `VITIS_DECRYPTION/` | Vitis HLS decryption wrapper, black-box integration and configuration |
+| `images/architecture/` | AES architecture, RTL architecture and simulation images |
+| `docs/` | Project architecture and verification notes |
 
-# Overview
+## AES-128 algorithm
 
-This project implements the *AES-128 (Advanced Encryption Standard)* encryption algorithm in *Verilog HDL* using a modular Register Transfer Level (RTL) design methodology. The implementation follows the *FIPS-197* AES specification, with each cryptographic transformation developed as an independent hardware module and integrated into a complete encryption datapath.
+AES-128 operates on a 128-bit data block and a 128-bit key. Encryption uses an initial `AddRoundKey`, nine full rounds, and a final round without `MixColumns`.
 
-The design emphasizes modularity, hierarchical hardware organization, and functional verification using *Xilinx Vivado*. Individual RTL modules have been verified through simulation before integration into the complete encryption engine. The project serves as a practical implementation of digital design, computer architecture, and hardware security concepts while providing a scalable foundation for future FPGA deployment and hardware acceleration.
+```text
+128-bit plaintext
+       |
+ Initial AddRoundKey
+       |
+  Rounds 1 to 9
+  SubBytes
+  ShiftRows
+  MixColumns
+  AddRoundKey
+       |
+   Round 10
+  SubBytes
+  ShiftRows
+  AddRoundKey
+       |
+128-bit ciphertext
+```
 
----
+Decryption applies the corresponding inverse transformations using the round keys in reverse order.
 
-# Key Features
+## Hardware/software integration flow
 
-- Modular AES-128 encryption engine implemented in Verilog HDL
-- Hierarchical RTL architecture
-- Independent implementation of all AES transformation modules
-- AES-128 compliant encryption flow
-- Hardware implementation of:
-  - SubBytes
-  - ShiftRows
-  - MixColumns
-  - AddRoundKey
-  - Key Expansion
-- Functional verification using Xilinx Vivado
-- Verification using the standard AES-128 Known Answer Test (KAT)
-- Clean modular RTL hierarchy suitable for FPGA implementation
+The HLS directories contain wrappers and black-box integration files intended to expose the RTL cores through an AXI4-Lite interface and package them as IP for Vivado integration.
 
----
+```text
+Verilog AES RTL
+      |
+Vitis HLS wrapper / black-box integration
+      |
+AXI4-Lite IP
+      |
+Vivado Zynq block design
+      |
+PYNQ-Z2 / Zynq-7000 processing system
+      |
+Python control software (to be added)
+```
 
-# Tools & Technologies
+## Tools and target
 
-| Category | Technology |
-|----------|------------|
-| HDL | Verilog |
-| Design Tool | Xilinx Vivado |
-| Verification | Vivado Functional Simulation |
-| Encryption Standard | AES-128 (FIPS-197) |
-| Future Target | FPGA Implementation |
+- Verilog HDL
+- AMD/Xilinx Vivado
+- Vitis HLS
+- Target device documented in HLS configuration: `xc7z020clg400-1`
+- Target board: PYNQ-Z2
 
----
+Tool versions can vary by project setup. Refer to the configuration files in each Vitis directory and the corresponding local Vivado project settings.
 
-# AES-128 Encryption Flow
+## Verification
 
-The implemented encryption engine performs the following sequence:
+The root project documentation records this AES-128 known-answer test:
 
+| Input | Hexadecimal value |
+|---|---|
+| Plaintext | `00112233445566778899AABBCCDDEEFF` |
+| Key | `000102030405060708090A0B0C0D0E0F` |
+| Expected ciphertext | `69C4E0D86A7B0430D8CDB78070B4C55A` |
 
-Plaintext
-     │
-     ▼
-Initial AddRoundKey
-     │
-     ▼
-9 Encryption Rounds
- ├── SubBytes
- ├── ShiftRows
- ├── MixColumns
- └── AddRoundKey
-     │
-     ▼
-Final Round
- ├── SubBytes
- ├── ShiftRows
- └── AddRoundKey
-     │
-     ▼
-Ciphertext
+The encryption RTL folder includes a testbench. See `docs/verification.md` and the folder-specific README files for the documented verification flow. Run the testbench in your configured simulator to reproduce the result.
 
+## Repository layout
 
----
-
-# RTL Hardware Architecture
-
-The AES encryption engine follows a hierarchical RTL implementation in Verilog HDL. The top-level module integrates the Key Expansion unit with the encryption datapath consisting of SubBytes, ShiftRows, MixColumns, and AddRoundKey transformations.
-
-<p align="center">
-  <img src="images/architecture/RTL Hardware Architecture.png" width="950">
-</p>
-
----
-
-# Key Expansion Architecture
-
-The Key Expansion module generates the eleven round keys required throughout the AES-128 encryption process by applying byte substitution, word rotation, round constants, and XOR operations.
-
-<p align="center">
-  <img src="images/architecture/Key Expansion of AES-128.png" width="850">
-</p>
-
----
-
-# Core RTL Modules
-
-## Key Expansion
-
-Generates the complete AES-128 key schedule used by every encryption round.
-
-<p align="center">
-  <img src="images/architecture/Key-Expansion.png" width="700">
-</p>
-
----
-
-## SubBytes
-
-Implements the nonlinear byte substitution stage using the AES S-Box.
-
-<p align="center">
-  <img src="images/architecture/Sub-Bytes.png" width="700">
-</p>
-
----
-
-## MixColumns
-
-Performs Galois Field (GF(2⁸)) matrix multiplication to provide diffusion across each column of the AES state matrix.
-
-<p align="center">
-  <img src="images/architecture/Mix-Coloumn.png" width="700">
-</p>
-
----
-
-# Functional Verification
-
-The AES-128 encryption engine was functionally verified in *Xilinx Vivado* using the standard *AES-128 Known Answer Test (KAT)* specified in *FIPS-197*.
-
-| Parameter | Value |
-|-----------|-------|
-| Plaintext | 00112233445566778899aabbccddeeff |
-| Encryption Key | 000102030405060708090a0b0c0d0e0f |
-| Expected Ciphertext | 69c4e0d86a7b0430d8cdb78070b4c55a |
-
-The generated ciphertext matches the expected reference output exactly, confirming the correct implementation of all AES-128 encryption stages, including Key Expansion, SubBytes, ShiftRows, MixColumns, and AddRoundKey.
-
-### Vivado Functional Simulation
-
-<p align="center">
-  <img src="images/architecture/Vivado Simulation.png" width="950">
-</p>
-
----
-
-# Project Structure
-
-
-aes128-hardware-encryption-engine
-│
-├── docs
-│   ├── architecture.md
-│   ├── verification.md
-│   └── roadmap.md
-│
-├── hardware
-│   └── verilog
-│
-├── images
-│   ├── architecture
-│   ├── modules
-│   ├── references
-│   └── simulation
-│
-├── testbench
-├── test_vectors
-│
-├── README.md
+```text
+.
+├── RTL_ENCRYPTION/
+├── RTL_DECRYPTION/
+├── VITIS_ENCRYPTION/
+├── VITIS_DECRYPTION/
+├── images/
+│   └── architecture/
+├── docs/
+├── .gitignore
 ├── LICENSE
-└── .gitignore
+└── README.md
+```
 
+## Getting started
 
----
+1. Clone the repository.
+2. Open the relevant RTL or Vitis HLS folder.
+3. Review its local `README.md` and configuration files.
+4. Add the RTL sources to your Vivado/Vitis project using the flow appropriate to your installed tool version.
+5. Simulate the RTL and verify against the known-answer vector above before programming the board.
 
-## Results
+This source repository does not currently include a complete generated Vivado project, exported bitstream, hardware handoff file, or the PYNQ/Streamlit runtime software. These artifacts should only be added when they are the intended reproducible deliverables.
 
-| Operation | Latency (µs) | Throughput (Mbps) |
-|------------|-------------|------------------|
-| Encryption | 156.01 | 0.820 |
-| Decryption | 150.67 | 0.849 |
+## Roadmap
 
+- [ ] Add final PYNQ-Z2 overlay artifacts (`.bit` and matching `.hwh`) if redistribution is intended.
+- [ ] Add PYNQ Python runtime/agent software and setup instructions.
+- [ ] Add the Streamlit application and Python dependencies.
+- [ ] Document measured FPGA resource utilization and timing from Vivado reports.
+- [ ] Document reproducible hardware-vs-software benchmark methodology and measured results.
+- [ ] Add screenshots of the completed application and board operation.
 
-# Future Work
+## Security note
 
-- FPGA implementation and hardware validation
-- Timing analysis and synthesis optimization
-- SystemVerilog/UVM-based verification environment
-- Throughput and resource utilization analysis
-- Support for AES decryption
-- Parameterizable AES architecture for multiple key lengths
+This repository is an educational hardware-accelerator project. Do not commit secret keys used in real deployments, credentials, Wi-Fi passwords, API tokens, or private configuration files. AES-ECB or other demonstration-only modes should not be used as a substitute for a secure production encryption design.
 
----
+## License
 
-# License
-
-This project is licensed under the *MIT License* 
-
-## Author
-Kamalesh Parasurama
+See [LICENSE](LICENSE).
